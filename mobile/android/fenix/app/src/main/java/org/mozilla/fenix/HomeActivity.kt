@@ -12,6 +12,8 @@ import android.content.Intent.ACTION_MAIN
 import android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.content.res.Configuration.UI_MODE_NIGHT_MASK
+import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
 import android.os.StrictMode
@@ -709,6 +711,14 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
         breadcrumb(
             message = "onResume()",
         )
+
+        // Fixes stale uiMode value during onResume calls in some circumstances (Bug 1813771)
+        val uiMode = applicationContext.resources.configuration.uiMode
+        val systemUiMode = Resources.getSystem().configuration.uiMode
+        if ((uiMode and UI_MODE_NIGHT_MASK) != (systemUiMode and UI_MODE_NIGHT_MASK)) {
+            applicationContext.resources.configuration.uiMode =
+                (uiMode and UI_MODE_NIGHT_MASK.inv()) or (systemUiMode and UI_MODE_NIGHT_MASK)
+        }
 
         binding.root.doOnLayout {
             if (browsingModeManager.mode.isPrivate) {
